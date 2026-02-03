@@ -5,7 +5,6 @@ import Home from './pages/Home';
 import ProductDetails from './pages/ProductDetails';
 import Admin from './pages/Admin';
 import { CartProvider } from './context/CartContext';
-
 function App() {
   return (
     <CartProvider>
@@ -21,5 +20,4 @@ function App() {
     </CartProvider>
   );
 }
-
 export default App;

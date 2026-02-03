@@ -30,7 +30,7 @@ export const products = [
     id: 4,
     name: "كبسولات طيبة القلب",
     price: 550,
-    category: "الصحة",
+    category: "منتجات زيادة الوزن",
     description: "كبسولات طيبة قلبك فعال 100/100",
     fullDescription: "كبسولات طيبة القلب الطبيعية، منتج فعال 100% لتحسين صحة القلب والأوعية الدموية. تركيبة طبيعية مضمونة وآمنة للاستخدام اليومي.",
     image: "/images/tayyibat-alqalb.jpg"

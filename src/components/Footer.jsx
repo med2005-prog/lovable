@@ -1,30 +1,47 @@
 import React from 'react';
-import { ShoppingBag } from 'lucide-react';
-
+import { ShoppingBag, Home, Package, Info, Link as LinkIcon, MessageSquare } from 'lucide-react';
 const Footer = () => {
   return (
     <footer id="contact" style={{ background: '#1e293b', color: 'white', padding: '4rem 0', marginTop: 'auto' }}>
       <div className="container">
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: '3rem', justifyContent: 'space-between' }}>
           <div>
-            <h3 style={{ fontSize: '1.5rem', marginBottom: '1.5rem', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-              <ShoppingBag />
-              Fatiha beauty
+            <h3 style={{ fontSize: '1.5rem', marginBottom: '1.5rem', display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
+              <img src="/logo.jpg" alt="Logo" style={{ width: '55px', height: '55px', borderRadius: '50%', objectFit: 'cover', border: '2px solid var(--primary)' }} />
+              Fatiha Beauty
             </h3>
             <p style={{ color: '#94a3b8', maxWidth: '300px' }}>
               متجرك الأول للتسوق الإلكتروني. جودة، سرعة، وثقة.
             </p>
           </div>
           <div>
-            <h4 style={{ fontSize: '1.1rem', marginBottom: '1rem' }}>روابط سريعة</h4>
-            <ul style={{ listStyle: 'none', display: 'flex', flexDirection: 'column', gap: '0.5rem', color: '#94a3b8' }}>
-              <li><a href="/">الرئيسية</a></li>
-              <li><a href="/#products">المنتجات</a></li>
-              <li><a href="/#contact">من نحن</a></li>
+            <h4 style={{ fontSize: '1.2rem', marginBottom: '1.5rem', display: 'flex', alignItems: 'center', gap: '0.5rem', borderBottom: '2px solid var(--primary)', width: 'fit-content', paddingBottom: '0.25rem' }}>
+              <LinkIcon size={20} color="var(--primary)" />
+              روابط سريعة
+            </h4>
+            <ul style={{ listStyle: 'none', display: 'flex', flexDirection: 'column', gap: '0.75rem', color: '#94a3b8' }}>
+              <li>
+                <a href="/" style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }} className="hover-link">
+                  <Home size={16} /> الرئيسية
+                </a>
+              </li>
+              <li>
+                <a href="/#products" style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }} className="hover-link">
+                  <Package size={16} /> المنتجات
+                </a>
+              </li>
+              <li>
+                <a href="/#contact" style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }} className="hover-link">
+                  <Info size={16} /> من نحن
+                </a>
+              </li>
             </ul>
           </div>
           <div>
-            <h4 style={{ fontSize: '1.1rem', marginBottom: '1rem' }}>تواصل معنا</h4>
+            <h4 style={{ fontSize: '1.2rem', marginBottom: '1.5rem', display: 'flex', alignItems: 'center', gap: '0.5rem', borderBottom: '2px solid var(--primary)', width: 'fit-content', paddingBottom: '0.25rem' }}>
+              <MessageSquare size={20} color="var(--primary)" />
+              تواصل معنا
+            </h4>
             <a 
               href="https://www.instagram.com/fatihabeauty8?igsh=MnR2c2FpajAyNnow" 
               target="_blank" 
@@ -64,17 +81,48 @@ const Footer = () => {
           </div>
         </div>
         <div style={{ borderTop: '1px solid #334155', marginTop: '3rem', paddingTop: '1.5rem', textAlign: 'center', color: '#64748b' }}>
-          &copy; <span className="numerals">2026</span> Fatiha beauty. جميع الحقوق محفوظة.
+          &copy; <span className="numerals">2026</span> Fatiha Beauty. جميع الحقوق محفوظة.
         </div>
+        <style>{`
+          .hover-text {
+            transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            padding: 0.5rem;
+            border-radius: 0.5rem;
+          }
+          .hover-text:hover {
+            color: white !important;
+            background: rgba(255, 255, 255, 0.1);
+            transform: translateX(-10px) scale(1.1);
+          }
+          .hover-text img {
+            transition: transform 0.4s ease;
+          }
+          .hover-text:hover img {
+            transform: rotate(360deg) scale(1.2);
+            box-shadow: 0 0 15px var(--primary);
+          }
+          .hover-link {
+            transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            display: inline-flex;
+            align-items: center;
+            padding: 0.3rem 0;
+            cursor: pointer;
+          }
+          .hover-link:hover {
+            color: var(--accent) !important;
+            transform: translateX(-10px);
+            text-shadow: 0 0 8px rgba(244, 114, 182, 0.4);
+          }
+          .hover-link svg {
+            transition: transform 0.3s ease;
+          }
+          .hover-link:hover svg {
+            transform: scale(1.3) rotate(-10deg);
+            color: var(--primary);
+          }
+        `}</style>
       </div>
     </footer>
   );
 };
-
 export default Footer;
-
-<style>{`
-  .hover-text:hover {
-    color: #4ade80 !important;
-  }
-`}</style>

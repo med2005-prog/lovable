@@ -1,10 +1,10 @@
 import React, { useState, useEffect } from 'react';
-import { Lock, Plus, Edit2, Trash2, Save, X, Upload, Eye, EyeOff, LogOut } from 'lucide-react';
+import { Lock, Plus, Edit2, Trash2, Save, X, Upload, Eye, EyeOff, LogOut, Mail } from 'lucide-react';
 import { getPromoTimeRemaining } from '../utils/timeUtils';
 import { checkPassword, loginUser, logoutUser, isUserAuthenticated } from '../utils/auth';
-
 const Admin = () => {
   const [isAuthenticated, setIsAuthenticated] = useState(isUserAuthenticated());
+  const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [products, setProducts] = useState([]);
@@ -17,54 +17,50 @@ const Admin = () => {
     description: '',
     fullDescription: '',
     image: '',
+    images: [],
     hasPromo: false,
     promoPrice: '',
     promoEndDate: ''
   });
-
-  // تحميل المنتجات من localStorage عند بدء التشغيل
   useEffect(() => {
     const savedProducts = localStorage.getItem('adminProducts');
     if (savedProducts) {
       setProducts(JSON.parse(savedProducts));
     } else {
-      // إذا لم توجد منتجات محفوظة، استخدم المنتجات الافتراضية
       import('../data/products').then(module => {
         setProducts(module.products);
         localStorage.setItem('adminProducts', JSON.stringify(module.products));
       });
     }
   }, []);
-
-  // حفظ المنتجات في localStorage
   const saveProducts = (updatedProducts) => {
     setProducts(updatedProducts);
     localStorage.setItem('adminProducts', JSON.stringify(updatedProducts));
   };
-  
-  // التحقق من الجلسة عند التحميل
   useEffect(() => {
     setIsAuthenticated(isUserAuthenticated());
   }, []);
-
   const handleLogin = async (e) => {
     e.preventDefault();
+    if (email.toLowerCase() !== 'mohammedelmalki2005@gmail.com') {
+      alert('البريد الإلكتروني غير صحيح!');
+      return;
+    }
     const isValid = await checkPassword(password);
     if (isValid) {
       loginUser();
       setIsAuthenticated(true);
+      setEmail('');
       setPassword('');
     } else {
       alert('كلمة المرور غير صحيحة!');
     }
   };
-
   const handleLogout = () => {
     logoutUser();
     setIsAuthenticated(false);
     setPassword('');
   };
-
   const handleInputChange = (e) => {
     const { name, value } = e.target;
     setFormData(prev => ({
@@ -72,26 +68,37 @@ const Admin = () => {
       [name]: value
     }));
   };
-
   const handleImageUpload = (e) => {
-    const file = e.target.files[0];
-    if (file) {
-      const reader = new FileReader();
-      reader.onloadend = () => {
-        setFormData(prev => ({
-          ...prev,
-          image: reader.result
-        }));
-      };
-      reader.readAsDataURL(file);
+    const files = Array.from(e.target.files);
+    if (files.length > 0) {
+      files.forEach(file => {
+        const reader = new FileReader();
+        reader.onloadend = () => {
+          setFormData(prev => ({
+            ...prev,
+            images: [...(prev.images || []), reader.result],
+            // Primary image is the first one uploaded if not already set
+            image: prev.image || reader.result
+          }));
+        };
+        reader.readAsDataURL(file);
+      });
     }
   };
 
+  const removeImage = (index) => {
+    setFormData(prev => {
+      const newImages = prev.images.filter((_, i) => i !== index);
+      return {
+        ...prev,
+        images: newImages,
+        image: newImages.length > 0 ? newImages[0] : ''
+      };
+    });
+  };
   const handleSubmit = (e) => {
     e.preventDefault();
-    
     if (editingProduct) {
-      // تحديث منتج موجود
       const updatedProducts = products.map(p => 
         p.id === editingProduct.id 
           ? { ...formData, id: editingProduct.id }
@@ -99,7 +106,6 @@ const Admin = () => {
       );
       saveProducts(updatedProducts);
     } else {
-      // إضافة منتج جديد
       const newProduct = {
         ...formData,
         id: Date.now(),
@@ -107,8 +113,6 @@ const Admin = () => {
       };
       saveProducts([...products, newProduct]);
     }
-
-    // إعادة تعيين النموذج
     setFormData({
       name: '',
       price: '',
@@ -116,6 +120,7 @@ const Admin = () => {
       description: '',
       fullDescription: '',
       image: '',
+      images: [],
       hasPromo: false,
       promoPrice: '',
       promoEndDate: ''
@@ -123,7 +128,6 @@ const Admin = () => {
     setEditingProduct(null);
     setShowForm(false);
   };
-
   const handleEdit = (product) => {
     setEditingProduct(product);
     setFormData({
@@ -133,20 +137,19 @@ const Admin = () => {
       description: product.description,
       fullDescription: product.fullDescription,
       image: product.image,
+      images: product.images || (product.image ? [product.image] : []),
       hasPromo: product.hasPromo || false,
       promoPrice: product.promoPrice ? product.promoPrice.toString() : '',
       promoEndDate: product.promoEndDate || ''
     });
     setShowForm(true);
   };
-
   const handleDelete = (id) => {
     if (window.confirm('هل أنت متأكد من حذف هذا المنتج؟')) {
       const updatedProducts = products.filter(p => p.id !== id);
       saveProducts(updatedProducts);
     }
   };
-
   const handleCancel = () => {
     setFormData({
       name: '',
@@ -155,6 +158,7 @@ const Admin = () => {
       description: '',
       fullDescription: '',
       image: '',
+      images: [],
       hasPromo: false,
       promoPrice: '',
       promoEndDate: ''
@@ -162,8 +166,6 @@ const Admin = () => {
     setEditingProduct(null);
     setShowForm(false);
   };
-
-  // صفحة تسجيل الدخول
   if (!isAuthenticated) {
     return (
       <div style={{
@@ -202,8 +204,34 @@ const Admin = () => {
               الرجاء إدخال كلمة المرور للدخول
             </p>
           </div>
-
           <form onSubmit={handleLogin}>
+            <div style={{ marginBottom: '1rem', position: 'relative' }}>
+              <input
+                type="email"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                placeholder="البريد الإلكتروني"
+                style={{
+                  width: '100%',
+                  padding: '1rem',
+                  paddingRight: '3rem',
+                  border: '2px solid var(--border)',
+                  borderRadius: '0.75rem',
+                  fontSize: '1rem',
+                  transition: 'all 0.3s ease'
+                }}
+                required
+              />
+              <div style={{
+                position: 'absolute',
+                right: '1rem',
+                top: '50%',
+                transform: 'translateY(-50%)',
+                color: 'var(--text-secondary)'
+              }}>
+                <Mail size={20} />
+              </div>
+            </div>
             <div style={{ marginBottom: '1.5rem', position: 'relative' }}>
               <input
                 type={showPassword ? 'text' : 'password'}
@@ -238,7 +266,6 @@ const Admin = () => {
                 {showPassword ? <EyeOff size={20} /> : <Eye size={20} />}
               </button>
             </div>
-
             <button
               type="submit"
               className="btn btn-primary"
@@ -248,25 +275,10 @@ const Admin = () => {
               دخول
             </button>
           </form>
-
-          <p style={{ 
-            marginTop: '1.5rem', 
-            textAlign: 'center', 
-            fontSize: '0.875rem',
-            color: 'var(--text-secondary)'
-          }}>
-            كلمة المرور الافتراضية: <code style={{ 
-              background: 'var(--surface)', 
-              padding: '0.25rem 0.5rem',
-              borderRadius: '0.25rem'
-            }}>admin123</code>
-          </p>
         </div>
       </div>
     );
   }
-
-  // لوحة التحكم الرئيسية
   return (
     <div style={{ minHeight: '100vh', background: 'var(--background)', paddingTop: '2rem' }}>
       <div className="container" style={{ maxWidth: '1200px', padding: '2rem' }}>
@@ -308,7 +320,6 @@ const Admin = () => {
             </button>
           </div>
         </div>
-
         {/* Form Modal */}
         {showForm && (
           <div style={{
@@ -355,7 +366,6 @@ const Admin = () => {
                   <X size={24} />
                 </button>
               </div>
-
               <form onSubmit={handleSubmit}>
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '1.5rem' }}>
                   {/* اسم المنتج */}
@@ -379,7 +389,6 @@ const Admin = () => {
                       required
                     />
                   </div>
-
                   {/* السعر */}
                   <div>
                     <label style={{ display: 'block', marginBottom: '0.5rem', fontWeight: 600 }}>
@@ -401,7 +410,6 @@ const Admin = () => {
                       required
                     />
                   </div>
-
                   {/* الفئة */}
                   <div>
                     <label style={{ display: 'block', marginBottom: '0.5rem', fontWeight: 600 }}>
@@ -424,10 +432,8 @@ const Admin = () => {
                       <option value="منتجات الشعر">منتجات الشعر</option>
                       <option value="منتجات العناية بالبشرة">منتجات العناية بالبشرة</option>
                       <option value="منتجات انقاص الوزن">منتجات انقاص الوزن</option>
-                      <option value="الصحة">الصحة</option>
                     </select>
                   </div>
-
                   {/* الوصف المختصر */}
                   <div>
                     <label style={{ display: 'block', marginBottom: '0.5rem', fontWeight: 600 }}>
@@ -449,7 +455,6 @@ const Admin = () => {
                       required
                     />
                   </div>
-
                   {/* الوصف الكامل */}
                   <div>
                     <label style={{ display: 'block', marginBottom: '0.5rem', fontWeight: 600 }}>
@@ -472,7 +477,6 @@ const Admin = () => {
                       required
                     />
                   </div>
-
                   {/* العرض الترويجي */}
                   <div style={{
                     padding: '1.5rem',
@@ -496,7 +500,6 @@ const Admin = () => {
                         🎉 تفعيل عرض ترويجي
                       </label>
                     </div>
-
                     {formData.hasPromo && (
                       <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
                         <div>
@@ -554,19 +557,79 @@ const Admin = () => {
                       </div>
                     )}
                   </div>
-
-                  {/* رفع الصورة */}
+                  {/* رفع الصور */}
                   <div>
                     <label style={{ display: 'block', marginBottom: '0.5rem', fontWeight: 600 }}>
-                      صورة المنتج
+                      صور المنتج (يمكنك اختيار عدة صور)
                     </label>
+                    
+                    {/* Image Preview Grid */}
+                    {formData.images && formData.images.length > 0 && (
+                      <div style={{ 
+                        display: 'grid', 
+                        gridTemplateColumns: 'repeat(auto-fill, minmax(100px, 1fr))', 
+                        gap: '1rem',
+                        marginBottom: '1rem'
+                      }}>
+                        {formData.images.map((img, index) => (
+                          <div key={index} style={{ position: 'relative', aspectRatio: '1/1' }}>
+                            <img 
+                              src={img} 
+                              alt={`Preview ${index}`} 
+                              style={{ width: '100%', height: '100%', objectFit: 'cover', borderRadius: '0.5rem', border: '1px solid var(--border)' }} 
+                            />
+                            <button
+                              type="button"
+                              onClick={() => removeImage(index)}
+                              style={{
+                                position: 'absolute',
+                                top: '-0.5rem',
+                                right: '-0.5rem',
+                                background: '#ef4444',
+                                color: 'white',
+                                border: 'none',
+                                borderRadius: '50%',
+                                width: '20px',
+                                height: '20px',
+                                display: 'flex',
+                                alignItems: 'center',
+                                justifyContent: 'center',
+                                cursor: 'pointer',
+                                boxShadow: '0 2px 4px rgba(0,0,0,0.2)'
+                              }}
+                            >
+                              <X size={12} />
+                            </button>
+                            {index === 0 && (
+                              <div style={{
+                                position: 'absolute',
+                                bottom: '0',
+                                left: '0',
+                                right: '0',
+                                background: 'rgba(99, 102, 241, 0.8)',
+                                color: 'white',
+                                fontSize: '0.6rem',
+                                textAlign: 'center',
+                                padding: '0.2rem',
+                                borderBottomLeftRadius: '0.5rem',
+                                borderBottomRightRadius: '0.5rem'
+                              }}>
+                                الصورة الأساسية
+                              </div>
+                            )}
+                          </div>
+                        ))}
+                      </div>
+                    )}
+
                     <div style={{
                       border: '2px dashed var(--border)',
                       borderRadius: '0.5rem',
                       padding: '2rem',
                       textAlign: 'center',
                       cursor: 'pointer',
-                      transition: 'all 0.3s ease'
+                      transition: 'all 0.3s ease',
+                      background: 'var(--background)'
                     }}>
                       <input
                         type="file"
@@ -574,31 +637,21 @@ const Admin = () => {
                         onChange={handleImageUpload}
                         style={{ display: 'none' }}
                         id="image-upload"
+                        multiple
                       />
-                      <label htmlFor="image-upload" style={{ cursor: 'pointer' }}>
-                        {formData.image ? (
-                          <img
-                            src={formData.image}
-                            alt="Preview"
-                            style={{
-                              maxWidth: '100%',
-                              maxHeight: '200px',
-                              borderRadius: '0.5rem'
-                            }}
-                          />
-                        ) : (
-                          <div>
-                            <Upload size={40} color="var(--text-secondary)" />
-                            <p style={{ marginTop: '1rem', color: 'var(--text-secondary)' }}>
-                              اضغط لرفع صورة
-                            </p>
-                          </div>
-                        )}
+                      <label htmlFor="image-upload" style={{ cursor: 'pointer', display: 'block' }}>
+                        <div>
+                          <Upload size={40} color="var(--text-secondary)" />
+                          <p style={{ marginTop: '1rem', color: 'var(--text-secondary)', fontWeight: 600 }}>
+                            اضغط لرفع صور إضافية
+                          </p>
+                          <p style={{ fontSize: '0.8rem', color: 'var(--text-secondary)' }}>
+                            يمكنك رفع عدة صور في آن واحد
+                          </p>
+                        </div>
                       </label>
                     </div>
-
                   </div>
-
                   {/* Buttons */}
                   <div style={{ display: 'flex', gap: '1rem', marginTop: '1rem' }}>
                     <button
@@ -628,7 +681,6 @@ const Admin = () => {
             </div>
           </div>
         )}
-
         {/* Products Grid */}
         <div style={{
           display: 'grid',
@@ -687,35 +739,27 @@ const Admin = () => {
                 }}>
                   {product.description}
                 </p>
-                
                 {/* Price Display with Promo */}
                 {product.hasPromo && product.promoPrice && product.promoEndDate && new Date(product.promoEndDate) > new Date() ? (
                   <div style={{ marginBottom: '1rem' }}>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', marginBottom: '0.5rem' }}>
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: '0.25rem', marginBottom: '0.5rem' }}>
                       <p style={{
                         fontSize: '1.5rem',
                         fontWeight: 700,
-                        color: '#ef4444'
+                        color: '#ef4444',
+                        margin: 0,
+                        lineHeight: 1.2
                       }}>
-                        <span className="numerals">{product.promoPrice}</span> درهم
+                        <span className="numerals">{product.promoPrice}</span> MAD
                       </p>
                       <p style={{
-                        fontSize: '1rem',
+                        fontSize: '0.875rem',
                         color: 'var(--text-secondary)',
-                        textDecoration: 'line-through'
+                        margin: 0,
+                        fontWeight: 500
                       }}>
-                        <span className="numerals">{product.price}</span>
+                        <span className="numerals" style={{ textDecoration: 'line-through' }}>{product.price}</span> MAD
                       </p>
-                      <span style={{
-                        background: '#fef3c7',
-                        color: '#92400e',
-                        padding: '0.25rem 0.5rem',
-                        borderRadius: '0.25rem',
-                        fontSize: '0.75rem',
-                        fontWeight: 700
-                      }}>
-                        -{Math.round(((product.price - product.promoPrice) / product.price) * 100)}%
-                      </span>
                     </div>
                     <p style={{
                       fontSize: '0.75rem',
@@ -723,7 +767,8 @@ const Admin = () => {
                       background: '#fef3c7',
                       padding: '0.25rem 0.5rem',
                       borderRadius: '0.25rem',
-                      display: 'inline-block'
+                      display: 'inline-block',
+                      margin: 0
                     }}>
                       ⏰ ينتهي: {new Date(product.promoEndDate).toLocaleString('ar-MA')}
                     </p>
@@ -735,7 +780,7 @@ const Admin = () => {
                     color: 'var(--primary)',
                     marginBottom: '1rem'
                   }}>
-                    <span className="numerals">{product.price}</span> درهم
+                    <span className="numerals">{product.price}</span> MAD
                   </p>
                 )}
                 <div style={{ display: 'flex', gap: '0.5rem' }}>
@@ -768,7 +813,6 @@ const Admin = () => {
             </div>
           ))}
         </div>
-
         {products.length === 0 && (
           <div style={{
             textAlign: 'center',
@@ -791,5 +835,4 @@ const Admin = () => {
     </div>
   );
 };
-
 export default Admin;

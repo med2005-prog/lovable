@@ -2,21 +2,15 @@ import React, { useMemo, useState } from 'react';
 import { X, ShoppingBag, Trash2 } from 'lucide-react';
 import { useCart } from '../context/CartContext';
 import CheckoutModal from './CheckoutModal';
-
 const CartModal = ({ isOpen, onClose }) => {
   const { items, removeFromCart } = useCart();
   const [isCheckoutOpen, setIsCheckoutOpen] = useState(false);
-
   if (!isOpen) return null;
-
-  // Calculate total
   const total = items.reduce((sum, item) => {
-    // Check for active promo
     const hasPromo = item.hasPromo && item.promoPrice && item.promoEndDate && new Date(item.promoEndDate) > new Date();
     const price = hasPromo ? item.promoPrice : item.price;
     return sum + parseFloat(price);
   }, 0);
-
   return (
     <>
       <div className="cart-modal-overlay" onClick={onClose}>
@@ -30,7 +24,6 @@ const CartModal = ({ isOpen, onClose }) => {
               <X size={24} />
             </button>
           </div>
-
           <div className="cart-items">
             {items.length === 0 ? (
               <div style={{ textAlign: 'center', padding: '3rem 0', color: 'var(--text-secondary)' }}>
@@ -63,7 +56,6 @@ const CartModal = ({ isOpen, onClose }) => {
               ))
             )}
           </div>
-
           <div className="cart-footer">
             <div className="cart-total">
               <span>المجموع:</span>
@@ -88,7 +80,6 @@ const CartModal = ({ isOpen, onClose }) => {
             </div>
           </div>
         </div>
-
         <style>{`
           .cart-modal-overlay {
             position: fixed;
@@ -102,7 +93,6 @@ const CartModal = ({ isOpen, onClose }) => {
             display: flex;
             justify-content: flex-end;
           }
-
           .cart-modal-content {
             width: 100%;
             max-width: 400px;
@@ -114,16 +104,13 @@ const CartModal = ({ isOpen, onClose }) => {
             box-shadow: -4px 0 20px rgba(0,0,0,0.1);
             cursor: default;
           }
-
           .slide-in-right {
             animation: slideInRight 0.3s ease-out;
           }
-
           @keyframes slideInRight {
             from { transform: translateX(100%); opacity: 0; }
             to { transform: translateX(0); opacity: 1; }
           }
-
           .cart-header {
             display: flex;
             justify-content: space-between;
@@ -132,7 +119,6 @@ const CartModal = ({ isOpen, onClose }) => {
             padding-bottom: 1rem;
             border-bottom: 1px solid var(--border);
           }
-
           .cart-items {
             flex: 1;
             overflow-y: auto;
@@ -140,7 +126,6 @@ const CartModal = ({ isOpen, onClose }) => {
             flex-direction: column;
             gap: 1rem;
           }
-
           .cart-item {
             display: flex;
             align-items: center;
@@ -150,20 +135,17 @@ const CartModal = ({ isOpen, onClose }) => {
             border-radius: 0.75rem;
             animation: fadeIn 0.3s ease;
           }
-
           .cart-item-img {
             width: 60px;
             height: 60px;
             object-fit: cover;
             border-radius: 0.5rem;
           }
-
           .cart-footer {
             margin-top: 2rem;
             padding-top: 1.5rem;
             border-top: 1px solid var(--border);
           }
-
           .cart-total {
             display: flex;
             justify-content: space-between;
@@ -174,7 +156,6 @@ const CartModal = ({ isOpen, onClose }) => {
           }
         `}</style>
       </div>
-
       <CheckoutModal 
         isOpen={isCheckoutOpen} 
         onClose={() => setIsCheckoutOpen(false)} 
@@ -183,5 +164,4 @@ const CartModal = ({ isOpen, onClose }) => {
     </>
   );
 };
-
 export default CartModal;

@@ -2,8 +2,6 @@ import React, { useState } from 'react';
 import { X, CheckCircle, Send } from 'lucide-react';
 import { sendOrderToGoogleSheets } from '../services/googleSheets';
 import { useCart } from '../context/CartContext';
-
-
 const CheckoutModal = ({ product, isOpen, onClose }) => {
   const { addToCart, items, clearCart } = useCart();
   const [formData, setFormData] = useState({
@@ -14,32 +12,19 @@ const CheckoutModal = ({ product, isOpen, onClose }) => {
   const [isSubmitted, setIsSubmitted] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [errors, setErrors] = useState({});
-
   if (!isOpen) return null;
-
-  // Determine if this is a single product checkout or a cart checkout
   const isCartCheckout = !product;
   const checkoutItems = isCartCheckout ? items : [product];
-  
-  // Calculate total price
   const totalPrice = checkoutItems.reduce((sum, item) => {
-    // Check for active promo on each item
     const hasPromo = item.hasPromo && item.promoPrice && item.promoEndDate && new Date(item.promoEndDate) > new Date();
     return sum + (hasPromo ? parseFloat(item.promoPrice) : parseFloat(item.price));
   }, 0);
-
-  // Verification 
   if (checkoutItems.length === 0) return null;
-
   const validateForm = () => {
     const newErrors = {};
-    
-    // Name validation
     if (!formData.fullName.trim()) {
       newErrors.fullName = 'المرجو إدخال الاسم الكامل';
     }
-
-    // Phone validation (Exactly 10 digits)
     const phoneRegex = /^0\d{9}$/;
     const cleanPhone = formData.phone.replace(/\s/g, '');
     if (!formData.phone) {
@@ -47,42 +32,30 @@ const CheckoutModal = ({ product, isOpen, onClose }) => {
     } else if (!phoneRegex.test(cleanPhone)) {
       newErrors.phone = 'رقم الهاتف يجب أن يتكون من 10 أرقام ويبدأ بـ 0';
     }
-
-    // Address validation
     if (!formData.address.trim()) {
       newErrors.address = 'المرجو إدخال العنوان';
     }
-
     setErrors(newErrors);
     return Object.keys(newErrors).length === 0;
   };
-
   const handleChange = (e) => {
     const { name, value } = e.target;
-    
     if (name === 'phone') {
-      // Only allow numbers
       const numericValue = value.replace(/[^0-9]/g, '');
       setFormData({ ...formData, [name]: numericValue });
     } else {
       setFormData({ ...formData, [name]: value });
     }
   };
-
   const handleSubmit = async (e) => {
     e.preventDefault();
     if (isSubmitting) return; // Prevent double submission
-
     if (!validateForm()) {
       return;
     }
-
     setIsSubmitting(true);
-    
     try {
-       // Aggregate products significantly to show "Product x3"
        const aggregatedItems = checkoutItems.reduce((acc, item) => {
-         // Create a unique key based on ID and price (in case same product has different promo states effectively, though strictly ID should be enough)
          const key = item.id;
          if (!acc[key]) {
            acc[key] = { ...item, count: 0 };
@@ -90,14 +63,10 @@ const CheckoutModal = ({ product, isOpen, onClose }) => {
          acc[key].count += 1;
          return acc;
        }, {});
-
-       // Prepare product name list with counts
        const productNames = Object.values(aggregatedItems).map(item => {
          const countStr = item.count > 1 ? ` x${item.count}` : '';
          return `${item.name}${countStr}`;
        }).join(' + ');
-
-       // إرسال البيانات إلى Google Sheets
        const orderData = {
          productName: productNames, 
          productPrice: totalPrice,
@@ -105,9 +74,7 @@ const CheckoutModal = ({ product, isOpen, onClose }) => {
          phone: formData.phone,
          address: formData.address
        };
-      
       const result = await sendOrderToGoogleSheets(orderData);
-      
       if (result.success) {
         if (!isCartCheckout) {
              addToCart(product); 
@@ -125,29 +92,70 @@ const CheckoutModal = ({ product, isOpen, onClose }) => {
       setIsSubmitting(false);
     }
   };
-
   return (
     <div className="modal-overlay">
       <div className="modal-content glass fade-in">
         <button onClick={onClose} className="close-btn">
           <X size={24} />
         </button>
-
         {isSubmitted ? (
-          <div className="success-message">
-            <div className="icon-wrapper">
-              <CheckCircle size={64} color="#166534" />
+          <div className="success-message fade-in">
+            <div className="success-icon-container">
+              <div className="success-circle"></div>
+              <CheckCircle size={80} className="check-icon" />
             </div>
-            <h3>تم استلام طلبك بنجاح!</h3>
-            <p>شكراً لك {formData.fullName}. سنتواصل معك قريباً عبر الهاتف لتأكيد الطلب.</p>
-            <button onClick={onClose} className="btn btn-primary">
-              متابعة التسوق
+            <h2 style={{ fontSize: '1.8rem', fontWeight: '800', color: '#059669', marginBottom: '0.5rem' }}>تهانينا! تم تأكيد طلبكم ✨</h2>
+            <p style={{ fontSize: '1.1rem', fontWeight: '600', color: 'var(--text-main)' }}>لقد تم تسجيل طلبكم بنجاح في نظامنا.</p>
+            
+            <div style={{
+              margin: '1.5rem 0',
+              padding: '1.25rem',
+              background: '#f8fafc',
+              border: '2px solid #e2e8f0',
+              borderRadius: '1rem',
+              textAlign: 'center'
+            }}>
+              <span style={{ display: 'block', fontSize: '0.9rem', color: '#64748b', marginBottom: '0.25rem' }}>رقم الطلب المرجعي:</span>
+              <span className="numerals" style={{ fontSize: '1.2rem', fontWeight: '800', color: 'var(--primary)', letterSpacing: '2px' }}>
+                FB-{Math.floor(Math.random() * 90000) + 10000}
+              </span>
+            </div>
+
+            <div style={{
+              background: 'linear-gradient(135deg, #1e293b 0%, #334155 100%)',
+              padding: '1.5rem',
+              borderRadius: '1rem',
+              margin: '1.5rem 0',
+              color: 'white',
+              boxShadow: '0 10px 20px rgba(30, 41, 59, 0.2)',
+              position: 'relative',
+              overflow: 'hidden'
+            }}>
+               <div style={{ position: 'relative', zIndex: 1 }}>
+                <p style={{ fontWeight: '800', fontSize: '1.1rem', marginBottom: '0.5rem', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.5rem' }}>
+                  ⭐ نظام الأولوية الحصرية
+                </p>
+                <p style={{ fontSize: '0.95rem', opacity: '0.9', lineHeight: '1.6' }}>
+                  نظرًا للطلب المتزايد، قمنا بحجز منتجك فوراً ومنحه <strong>أولوية التجهيز</strong>. طلبك محمي الآن وسيتم الاتصال بك خلال دقائق لتأكيد التوصيل.
+                </p>
+              </div>
+              <div style={{ position: 'absolute', top: '-20px', right: '-20px', opacity: 0.1 }}>
+                <CheckCircle size={100} />
+              </div>
+            </div>
+
+            <div className="status-badge">
+              <span className="status-dot"></span>
+              جاري تجهيز طلبك للشحن الآن
+            </div>
+
+            <button onClick={onClose} className="btn btn-primary" style={{ marginTop: '1.5rem', width: '100%', padding: '1.25rem', fontSize: '1.1rem' }}>
+               إغلاق ومتابعة التصفح
             </button>
           </div>
         ) : (
           <>
             <h2 className="modal-title">إتمام الشراء</h2>
-            
             <div className="order-summary" style={isCartCheckout ? {flexDirection: 'column', alignItems: 'flex-start'} : {}}>
               {isCartCheckout ? (
                 <div style={{width: '100%'}}>
@@ -182,10 +190,7 @@ const CheckoutModal = ({ product, isOpen, onClose }) => {
                 </>
               )}
             </div>
-
             <form onSubmit={handleSubmit} className="checkout-form">
-
-
               <div className="form-group">
                 <label>الاسم الكامل</label>
                 <input
@@ -199,7 +204,6 @@ const CheckoutModal = ({ product, isOpen, onClose }) => {
                 />
                 {errors.fullName && <span className="error-msg">{errors.fullName}</span>}
               </div>
-
               <div className="form-group">
                 <label>رقم الهاتف</label>
                 <input
@@ -215,7 +219,6 @@ const CheckoutModal = ({ product, isOpen, onClose }) => {
                 />
                 {errors.phone && <span className="error-msg">{errors.phone}</span>}
               </div>
-
               <div className="form-group">
                 <label>العنوان</label>
                 <textarea
@@ -229,21 +232,48 @@ const CheckoutModal = ({ product, isOpen, onClose }) => {
                 ></textarea>
                 {errors.address && <span className="error-msg">{errors.address}</span>}
               </div>
-
               <button 
                 type="submit" 
                 className="btn btn-primary submit-btn"
                 disabled={isSubmitting}
                 style={{ opacity: isSubmitting ? 0.7 : 1, cursor: isSubmitting ? 'not-allowed' : 'pointer' }}
               >
-                <span>{isSubmitting ? 'جاري الإرسال...' : 'تأكيد الطلب'}</span>
+                <span>{isSubmitting ? 'جاري تأكيد طلبك...' : 'إتمام الشراء الآن'}</span>
                 {!isSubmitting && <Send size={18} />}
               </button>
+              {isSubmitting && (
+                <p style={{ 
+                  textAlign: 'center', 
+                  marginTop: '1rem', 
+                  color: 'var(--primary)', 
+                  fontWeight: 'bold',
+                  animation: 'pulse 1.5s infinite' 
+                }}>
+                  ⏳ المرجو الانتظار، جاري إرسال معلوماتك...
+                </p>
+              )}
+              <div style={{
+                marginTop: '1.5rem',
+                textAlign: 'center',
+                padding: '1rem',
+                background: '#f0fdf4',
+                border: '1px dashed #166534',
+                borderRadius: '0.75rem',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                gap: '0.5rem',
+                color: '#166534',
+                fontSize: '0.9rem',
+                fontWeight: 600
+              }}>
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="2" y="5" width="20" height="14" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/><path d="M6 15h.01"/><path d="M10 15h.01"/></svg>
+                <span>الدفع نقدًا عند استلام المنتج</span>
+              </div>
             </form>
           </>
         )}
       </div>
-
       <style>{`
         .modal-overlay {
           position: fixed;
@@ -259,7 +289,6 @@ const CheckoutModal = ({ product, isOpen, onClose }) => {
           backdrop-filter: blur(5px);
           padding: 1rem;
         }
-        
         .modal-content {
           background: var(--surface);
           width: 100%;
@@ -271,7 +300,6 @@ const CheckoutModal = ({ product, isOpen, onClose }) => {
           max-height: 90vh;
           overflow-y: auto;
         }
-
         .close-btn {
           position: absolute;
           top: 1.5rem;
@@ -281,19 +309,16 @@ const CheckoutModal = ({ product, isOpen, onClose }) => {
           padding: 0.5rem;
           border-radius: 50%;
         }
-
         .close-btn:hover {
           background: rgba(0,0,0,0.05);
           color: var(--text-main);
         }
-
         .modal-title {
           font-size: 1.5rem;
           font-weight: 800;
           margin-bottom: 2rem;
           text-align: center;
         }
-
         .order-summary {
           display: flex;
           align-items: center;
@@ -303,30 +328,25 @@ const CheckoutModal = ({ product, isOpen, onClose }) => {
           border-radius: 0.75rem;
           margin-bottom: 2rem;
         }
-
         .summary-img {
           width: 60px;
           height: 60px;
           object-fit: cover;
           border-radius: 0.5rem;
         }
-
         .price {
           color: var(--primary);
           font-weight: 700;
         }
-
         .form-group {
           margin-bottom: 1.5rem;
         }
-
         .form-group label {
           display: block;
           margin-bottom: 0.5rem;
           font-weight: 600;
           color: var(--text-main);
         }
-
         .form-group input,
         .form-group textarea {
           width: 100%;
@@ -338,45 +358,87 @@ const CheckoutModal = ({ product, isOpen, onClose }) => {
           transition: border-color 0.3s ease;
           outline: none;
         }
-
         .form-group input:focus,
         .form-group textarea:focus {
           border-color: var(--primary);
           box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.1);
         }
-
         .submit-btn {
           width: 100%;
           justify-content: center;
           margin-top: 1rem;
         }
-
         .success-message {
           text-align: center;
-          padding: 2rem 0;
+          padding: 1rem 0;
         }
-
-        .icon-wrapper {
-          background: #dcfce7;
-          width: 100px;
-          height: 100px;
-          border-radius: 50%;
+        .success-icon-container {
+          position: relative;
+          width: 120px;
+          height: 120px;
+          margin: 0 auto 1.5rem;
           display: flex;
           align-items: center;
           justify-content: center;
-          margin: 0 auto 1.5rem;
         }
-
+        .success-circle {
+          position: absolute;
+          width: 100%;
+          height: 100%;
+          background: #dcfce7;
+          border-radius: 50%;
+          animation: scaleUp 0.5s ease-out forwards;
+        }
+        .check-icon {
+          color: #059669;
+          position: relative;
+          z-index: 1;
+          animation: checkAppear 0.5s 0.2s cubic-bezier(0.175, 0.885, 0.32, 1.275) both;
+        }
+        @keyframes scaleUp {
+          from { transform: scale(0); opacity: 0; }
+          to { transform: scale(1); opacity: 1; }
+        }
+        @keyframes checkAppear {
+          from { transform: scale(0) rotate(-45deg); opacity: 0; }
+          to { transform: scale(1) rotate(0); opacity: 1; }
+        }
+        .status-badge {
+          display: inline-flex;
+          align-items: center;
+          gap: 0.5rem;
+          background: #f0fdf4;
+          color: #166534;
+          padding: 0.5rem 1rem;
+          border-radius: 2rem;
+          font-weight: 700;
+          font-size: 0.9rem;
+          margin: 1rem 0;
+          border: 1px solid #bbf7d0;
+        }
+        .status-dot {
+          width: 8px;
+          height: 8px;
+          background: #22c55e;
+          border-radius: 50%;
+          box-shadow: 0 0 0 rgba(34, 197, 94, 0.4);
+          animation: pulse-dot 1.5s infinite;
+        }
+        @keyframes pulse-dot {
+          0% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(34, 197, 94, 0.7); }
+          70% { transform: scale(1); box-shadow: 0 0 0 10px rgba(34, 197, 94, 0); }
+          100% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(34, 197, 94, 0); }
+        }
         .success-message h3 {
-          font-size: 1.5rem;
-          margin-bottom: 1rem;
+          font-size: 1.75rem;
+          font-weight: 800;
+          margin-bottom: 0.75rem;
+          color: #1e293b;
         }
-
         .success-message p {
           color: var(--text-secondary);
-          margin-bottom: 2rem;
+          line-height: 1.6;
         }
-
         .error-msg {
           color: #ef4444;
           font-size: 0.875rem;
@@ -387,5 +449,4 @@ const CheckoutModal = ({ product, isOpen, onClose }) => {
     </div>
   );
 };
-
 export default CheckoutModal;
